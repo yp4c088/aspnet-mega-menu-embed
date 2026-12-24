@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mega Menu Embed — 左側模組選單範例</title>
+<style>
+  body{margin:0;background:#f6f7f9;font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#1c1b2e}
+  .wrap{max-width:1080px;margin:32px auto;padding:0 20px 48px}
+  h1{font-size:24px;margin:0 0 6px}
+  .hint{color:#666;margin:0 0 20px;line-height:1.7}
+  code{background:#eceaf6;padding:1px 6px;border-radius:5px;font-size:13px}
+  h2.sec{font-size:17px;margin:36px 0 6px}
+  #log{margin-top:14px;font-size:14px;color:#444;min-height:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mega Menu Embed</h1>
+  <p class="hint">左側主模組、hover 切換、右側程式依分類分欄、無圖示。
+  一支 JS 嵌入任何 Web 程式（ASP.NET Razor / MVC / Web Forms、JSP、PHP、React、Vue）。
+  下方兩個選單都是假節點範例資料。</p>
+
+  <h2 class="sec">範例 1：宣告式嵌入（data-src 讀 JSON）</h2>
+  <p class="hint"><code>&lt;div data-mega-menu data-src="data/menu.sample.json"&gt;&lt;/div&gt;</code>
+  正式環境把 data-src 換成後端 API（例如 <code>/api/menu</code>），權限由後端過濾。</p>
+  <div data-mega-menu data-src="data/menu.sample.json" data-title="模組" data-all-url="#"></div>
+
+  <h2 class="sec">範例 2：JS API 嵌入 + 換色 + 攔截點擊</h2>
+  <p class="hint"><code>MegaMenu.mount('#menu2', { data: [...], theme: {...}, onSelect: ... })</code></p>
+  <div id="menu2"></div>
+  <div id="log"></div>
+</div>
+
+<script src="dist/mega-menu.embed.js"></script>
+<script>
+  fetch('data/menu.sample.json')
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      MegaMenu.mount('#menu2', {
+        data: data,
+        title: '系統模組',
+        defaultIndex: 1,
+        theme: { accent: '#0e7c66', hover: '#e7f4f1' },
+        onSelect: function (detail) {
+          document.getElementById('log').textContent =
+            '你點了：' + detail.module + ' / ' + detail.group + ' / ' + detail.item.name +
+            '（範例攔截點擊，不跳頁）';
+          return false; // 回傳 false = 不導航，SPA 路由在這裡接
+        }
+      });
+    });
+</script>
+</body>
+</html>

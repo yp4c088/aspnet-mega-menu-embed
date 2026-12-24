@@ -1,0 +1,1 @@
+{"description":"左側模組 Mega Menu，可嵌入 ASP.NET Razor / MVC / Web Forms、JSP、PHP、React、Vue 的單檔 JS 元件","files":["dist","data/menu.sample.json"],"keywords":["mega-menu","navigation","aspnet","razor","embed","shadow-dom"],"main":"dist/mega-menu.embed.js","name":"mega-menu-embed","private":true,"version":"1.0.0"}
