@@ -1,0 +1,38 @@
+/* Mega Menu：左側模組 + 右側分類程式（無圖示）
+   所有 class 都加 mm- 前綴，避免跟既有系統的 CSS 撞名。 */
+.mm{display:flex;background:#fff;border:1px solid #e6e6ee;border-radius:14px;overflow:hidden;
+    box-shadow:0 12px 32px rgba(20,18,60,.08);min-height:430px;
+    font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;color:#1c1b2e}
+.mm *{box-sizing:border-box}
+
+/* 左：主模組 */
+.mm-left{width:230px;flex:0 0 230px;border-right:1px solid #ececf3;padding:18px 14px}
+.mm-left h2{font-size:17px;margin:2px 10px 14px}
+.mm-mod{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;
+        border:0;background:none;padding:12px;border-radius:9px;font-size:15px;cursor:pointer;color:#2a2940}
+.mm-mod .mm-count{color:#9a99ad;font-size:13px}
+.mm-mod:hover,.mm-mod.mm-active{background:#f1f0f7;font-weight:700}
+.mm-mod:focus-visible,.mm a:focus-visible{outline:2px solid #6c5ce7;outline-offset:2px}
+.mm-all{margin:18px 10px 0;font-size:12px;letter-spacing:.08em;font-weight:700}
+.mm-all a{color:#2a2940;text-decoration:none}
+
+/* 右：分類 + 程式 */
+.mm-right{flex:1;padding:24px 28px;min-width:0}
+.mm-panel[hidden]{display:none}
+.mm-panel h3{margin:0 0 18px;font-size:18px}
+.mm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:26px 32px}
+.mm-cat h4{margin:0 0 10px;font-size:13px;letter-spacing:.06em;color:#6c5ce7}
+.mm-cat a{display:block;padding:6px 8px;margin:0 -8px;border-radius:7px;color:#2a2940;
+          text-decoration:none;font-size:15px}
+.mm-cat a:hover{background:#f1f0f7}
+
+/* 手機：左側模組改上方橫向列，點選切換（手機沒有 hover） */
+@media (max-width:720px){
+  .mm{flex-direction:column}
+  .mm-left{width:auto;flex:none;border-right:0;border-bottom:1px solid #ececf3;padding:12px}
+  .mm-left h2,.mm-all{display:none}
+  .mm-mods{display:flex;overflow-x:auto;gap:6px}
+  .mm-mod{width:auto;white-space:nowrap}
+  .mm-mod .mm-count{display:none}
+  .mm-right{padding:18px}
+}
