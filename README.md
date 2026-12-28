@@ -1,6 +1,7 @@
 # Mega Menu Embed
 
-左側主模組、hover 切換、右側程式依分類分欄、無圖示的 Mega Menu。
+左側主模組固定顯示、hover 才浮出右側程式（依分類分欄）、無圖示的 Mega Menu。
+右側預設不佔版面（`mode: "flyout"`）；想要左右固定並排可設 `mode: "inline"`（或 `data-mode="inline"`）。
 **一支 JS 嵌入任何 Web 程式**：ASP.NET Razor（Core / MVC 5）、Web Forms、JSP、PHP、React、Vue、純 HTML。
 選單資料由各系統自己的後端 API 提供（權限在後端過濾），前端元件共用同一份、集中更新。
 
@@ -70,6 +71,7 @@ const menu = MegaMenu.mount('#menu', {
   src: '/api/menu',          // 或 data: [...] 直接給資料
   title: '模組',
   allUrl: '/programs',       // 左下「全部程式」連結（選填）
+  mode: 'flyout',            // flyout=左固定、hover 浮出右側（預設）；inline=左右並排
   hoverDelay: 150,           // hover 意圖延遲 ms
   defaultIndex: 0,
   theme: { accent: '#6c5ce7', hover: '#f1f0f7' },  // CSS 變數換色
@@ -78,14 +80,15 @@ const menu = MegaMenu.mount('#menu', {
   }
 });
 menu.refresh();   // 重新抓 API（權限變更後）
-menu.activate(2); // 切到第 3 個模組
+menu.activate(2); // 切到第 3 個模組（flyout 會一併展開）
+menu.open(); menu.close(); // flyout 手動展開/收起
 menu.destroy();   // 移除（SPA 換頁時）
 ```
 
 也可以監聽事件：`document.addEventListener('mega-menu:select', e => ...)`，
 `e.preventDefault()` 同樣可攔截導航。
 
-宣告式屬性：`data-src`、`data-title`、`data-all-url`、`data-all-label`、`data-hover-delay`、`data-shadow="false"`。
+宣告式屬性：`data-src`、`data-title`、`data-all-url`、`data-all-label`、`data-hover-delay`、`data-mode="flyout|inline"`、`data-shadow="false"`。
 資料也能內嵌在頁面裡（不打 API）：
 
 ```html
