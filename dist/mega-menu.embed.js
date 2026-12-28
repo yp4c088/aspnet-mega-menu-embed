@@ -1,6 +1,7 @@
 /*!
- * Mega Menu Embed v1.0.0
- * 左側模組 + 右側分類程式（無圖示），可嵌入任何 Web 程式：
+ * Mega Menu Embed v1.1.0
+ * 左側模組固定顯示、hover 才浮出右側分類程式（mode:"flyout"，預設；無圖示），
+ * 也可 mode:"inline" 左右固定並排。可嵌入任何 Web 程式：
  * ASP.NET Razor / MVC / Web Forms、JSP、PHP、React、Vue、純 HTML。
  *
  * 最簡單用法（資料從後端 API 來，權限由後端過濾）：
@@ -17,7 +18,7 @@
 (function (global) {
   "use strict";
 
-  var VERSION = "1.0.0";
+  var VERSION = "1.1.0";
   var instanceSeq = 0;
   var currentScript = document.currentScript;
 
@@ -47,6 +48,18 @@
     ".mm-msg{padding:24px 28px;color:var(--mm-muted,#666)}",
     ".mm-retry{margin-left:10px;padding:5px 12px;border:1px solid var(--mm-border,#ccc);",
     "border-radius:7px;background:none;cursor:pointer;color:inherit;font-family:inherit}",
+    /* flyout：左側固定，右側 hover/聚焦才浮出，不佔版面 */
+    ".mm-flyout{display:block;position:relative;width:230px;min-height:0;overflow:visible}",
+    ".mm-flyout .mm-left{width:auto;border-right:0}",
+    ".mm-flyout .mm-right{position:absolute;top:0;left:calc(100% + 8px);z-index:50;",
+    "width:min(760px,calc(100vw - 280px));min-width:420px;max-height:85vh;overflow:auto;",
+    "background:var(--mm-bg,#fff);border:1px solid var(--mm-border,#e6e6ee);border-radius:14px;",
+    "box-shadow:0 18px 44px rgba(20,18,60,.16);opacity:0;visibility:hidden;",
+    "transform:translateX(-6px);transition:opacity .16s ease,transform .16s ease,visibility .16s}",
+    /* 滑鼠從左欄移到右欄的 8px 空隙也算在選單內，不會閃爍關閉 */
+    ".mm-flyout .mm-right::before{content:'';position:absolute;top:0;bottom:0;left:-9px;width:9px}",
+    ".mm-flyout.mm-open .mm-right{opacity:1;visibility:visible;transform:none}",
+    "@media (prefers-reduced-motion:reduce){.mm-flyout .mm-right{transition:none}}",
     /* 依「容器寬度」切換版型：選單被塞進窄欄位時也會自動變上方橫向列 */
     "@container (max-width:720px){",
     ".mm{flex-direction:column}",
@@ -55,7 +68,11 @@
     ".mm-mods{display:flex;overflow-x:auto;gap:6px}",
     ".mm-mod{width:auto;white-space:nowrap}",
     ".mm-count{display:none}",
-    ".mm-right{padding:18px}}"
+    ".mm-right{padding:18px}",
+    /* 窄容器沒有空間浮出，flyout 退回上下並排、右側固定顯示 */
+    ".mm-flyout{width:auto}",
+    ".mm-flyout .mm-right{position:static;width:auto;min-width:0;max-height:none;overflow:visible;",
+    "border:0;border-radius:0;box-shadow:none;opacity:1;visibility:visible;transform:none}}"
   ].join("\n");
 
   /* ---------- 資料正規化：接受 camelCase（ASP.NET Core）與 PascalCase（MVC 5） ---------- */
@@ -117,6 +134,9 @@
       hoverDelay: options.hoverDelay != null ? options.hoverDelay
         : parseInt(host.getAttribute("data-hover-delay") || "150", 10),
       defaultIndex: options.defaultIndex || 0,
+      /* flyout（預設）：左固定、hover 浮出右側；inline：左右固定並排（v1.0 版型） */
+      mode: (options.mode || host.getAttribute("data-mode") || "flyout") === "inline"
+        ? "inline" : "flyout",
       shadow: options.shadow !== false && host.getAttribute("data-shadow") !== "false",
       credentials: options.credentials || "same-origin",
       headers: options.headers || {},
@@ -166,7 +186,20 @@
 
     var modules = [];
     var active = opts.defaultIndex;
-    var tabs = [], panels = [], timer = null, destroyed = false;
+    var tabs = [], panels = [], timer = null, closeTimer = null, destroyed = false;
+    var navEl = null;
+
+    function setOpen(open) {
+      if (opts.mode !== "flyout" || !navEl) return;
+      clearTimeout(closeTimer);
+      navEl.classList.toggle("mm-open", open);
+      tabs.forEach(function (tab) { tab.setAttribute("aria-expanded", open ? "true" : "false"); });
+    }
+    function scheduleClose() {
+      if (opts.mode !== "flyout") return;
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(function () { setOpen(false); }, 220);
+    }
 
     function activate(index, focusTab) {
       if (!tabs.length) return;
@@ -200,8 +233,21 @@
       tabs = []; panels = [];
       if (!modules.length) { renderMessage("目前沒有可用的程式。", false); return; }
 
-      var nav = el("nav", "mm");
+      var nav = el("nav", "mm" + (opts.mode === "flyout" ? " mm-flyout" : ""));
+      navEl = nav;
       nav.setAttribute("aria-label", "主選單");
+      if (opts.mode === "flyout") {
+        /* 滑鼠在左欄或浮出右欄內都保持開啟，離開整個選單才收起 */
+        nav.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+        nav.addEventListener("mouseleave", scheduleClose);
+        nav.addEventListener("focusin", function () { setOpen(true); });
+        nav.addEventListener("focusout", function (e) {
+          if (!nav.contains(e.relatedTarget)) setOpen(false);
+        });
+        nav.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") { setOpen(false); tabs[active] && tabs[active].focus(); }
+        });
+      }
 
       var left = el("div", "mm-left");
       left.appendChild(el("h2", "", opts.title));
@@ -219,12 +265,18 @@
         tab.appendChild(el("span", "", m.name));
         tab.appendChild(el("span", "mm-count", String(count)));
 
+        if (opts.mode === "flyout") tab.setAttribute("aria-expanded", "false");
         tab.addEventListener("mouseenter", function () {
-          clearTimeout(timer);
-          timer = setTimeout(function () { activate(i, false); }, opts.hoverDelay);
+          clearTimeout(timer); clearTimeout(closeTimer);
+          timer = setTimeout(function () { activate(i, false); setOpen(true); }, opts.hoverDelay);
         });
         tab.addEventListener("mouseleave", function () { clearTimeout(timer); });
-        tab.addEventListener("click", function () { activate(i, false); });
+        /* 觸控沒有 hover：點模組開啟右側，再點同一個收起 */
+        tab.addEventListener("click", function () {
+          var wasOpen = navEl && navEl.classList.contains("mm-open") && active === i;
+          activate(i, false);
+          setOpen(!wasOpen);
+        });
         tab.addEventListener("focus", function () { activate(i, false); });
         tab.addEventListener("keydown", function (e) {
           var next = null;
@@ -319,12 +371,14 @@
     return {
       el: host,
       version: VERSION,
-      activate: function (i) { activate(i, false); },
+      activate: function (i) { activate(i, false); setOpen(true); },
+      open: function () { setOpen(true); },
+      close: function () { setOpen(false); },
       setData: function (data) { opts.data = data; opts.src = ""; return load(); },
       refresh: function () { return load(); },
       destroy: function () {
         destroyed = true;
-        clearTimeout(timer);
+        clearTimeout(timer); clearTimeout(closeTimer);
         wrap.remove();
         host.removeAttribute("data-mm-initialized");
       }
