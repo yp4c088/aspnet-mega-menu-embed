@@ -52,13 +52,19 @@
     ".mm-flyout{display:block;position:relative;width:230px;min-height:0;overflow:visible}",
     ".mm-flyout .mm-left{width:auto;border-right:0}",
     ".mm-flyout .mm-right{position:absolute;top:0;left:calc(100% + 8px);z-index:50;",
-    "width:min(760px,calc(100vw - 280px));min-width:420px;max-height:85vh;overflow:auto;",
+    "width:max-content;max-width:min(760px,calc(100vw - 280px));max-height:85vh;overflow:auto;",
     "background:var(--mm-bg,#fff);border:1px solid var(--mm-border,#e6e6ee);border-radius:14px;",
     "box-shadow:0 18px 44px rgba(20,18,60,.16);opacity:0;visibility:hidden;",
     "transform:translateX(-6px);transition:opacity .16s ease,transform .16s ease,visibility .16s}",
     /* 滑鼠從左欄移到右欄的 8px 空隙也算在選單內，不會閃爍關閉 */
     ".mm-flyout .mm-right::before{content:'';position:absolute;top:0;bottom:0;left:-9px;width:9px}",
     ".mm-flyout.mm-open .mm-right{opacity:1;visibility:visible;transform:none}",
+    /* flyout 彈出層不顯示模組標題與次分類標題，直接列程式 */
+    ".mm-flyout .mm-panel h3,.mm-flyout .mm-cat h4{display:none}",
+    ".mm-flyout .mm-cols{display:flex;gap:8px 36px}",
+    ".mm-flycol{min-width:200px}",
+    ".mm-flycol a{display:block;padding:6px 8px;margin:0 -8px;border-radius:7px;color:inherit;text-decoration:none;font-size:15px;white-space:nowrap}",
+    ".mm-flycol a:hover{background:var(--mm-hover,#f1f0f7)}",
     "@media (prefers-reduced-motion:reduce){.mm-flyout .mm-right{transition:none}}",
     /* 依「容器寬度」切換版型：選單被塞進窄欄位時也會自動變上方橫向列 */
     "@container (max-width:720px){",
@@ -309,15 +315,28 @@
         panel.setAttribute("aria-labelledby", idPrefix + "tab-" + i);
         panel.appendChild(el("h3", "", m.name));
         var cols = el("div", "mm-cols");
+        /* flyout：不分次分類，依自然順序攤平，每欄滿 8 項再換下一欄 */
+        var flat = [];
         m.groups.forEach(function (g) {
-          var cat = el("div", "mm-cat");
-          cat.appendChild(el("h4", "", g.title));
+          g.items.forEach(function (item) { flat.push({ group: g.title, item: item }); });
+        });
+        var renderGroups = opts.mode === "flyout"
+          ? Array.from({ length: Math.ceil(flat.length / 8) }, function (_, c) {
+              return { title: "", flycol: true,
+                       items: flat.slice(c * 8, c * 8 + 8).map(function (x) {
+                         return Object.assign({ _group: x.group }, x.item);
+                       }) };
+            })
+          : m.groups;
+        renderGroups.forEach(function (g) {
+          var cat = el("div", g.flycol ? "mm-flycol" : "mm-cat");
+          if (!g.flycol) cat.appendChild(el("h4", "", g.title));
           g.items.forEach(function (item) {
             var a = el("a", "", item.name);
             a.href = safeUrl(item.url);
             if (item.target === "_blank") { a.target = "_blank"; a.rel = "noopener noreferrer"; }
             a.addEventListener("click", function (e) {
-              var detail = { module: m.name, group: g.title, item: item };
+              var detail = { module: m.name, group: item._group || g.title, item: item };
               var evt = new CustomEvent("mega-menu:select", {
                 detail: detail, bubbles: true, composed: true, cancelable: true
               });
